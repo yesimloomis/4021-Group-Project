@@ -7,6 +7,7 @@ const session = require("express-session");
 const { createServer } = require("http");
 const { Server } = require("socket.io");
 const authRouter = require("./server/auth");
+const lobby = require("./server/lobby");
 
 const app = express();
 
@@ -41,7 +42,7 @@ app.use((err, req, res, next) => {
 
 const httpServer = createServer(app);
 const io = new Server(httpServer);
-// Socket.IO session sharing and matchmaking are added in Step 2.
+lobby.init(io, gameSession);
 
 httpServer.listen(8000, () => {
     console.log("The Double Agent server is running at http://localhost:8000");

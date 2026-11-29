@@ -1,0 +1,127 @@
+// Adapted from Lab 6 Rock, Paper, Scissors! (server keeps hidden per-player
+// state; players only see what they are allowed to see). Lab 6 had one global
+// game; here each match is its own state object.
+// Step 2: initial state and the public / private views sent to clients.
+// The game loop and player actions are added in later steps.
+
+const { MAP, CHARACTER_SPAWNS, DOCUMENTS, EXIT } = require("./map");
+
+const MATCH_DURATION_MS = 180000;
+const SCANS_PER_MATCH = 2;
+const ARRESTS_PER_MATCH = 2;
+
+function clonePos(p) {
+    return { x: p.x, y: p.y };
+}
+
+// players: { spy: { socketId, username }, detective: { socketId, username } }
+function createMatch(matchId, players) {
+    const spyIndex = Math.floor(Math.random() * CHARACTER_SPAWNS.length);
+    return {
+        id: matchId,
+        room: `match:${matchId}`,
+        status: "playing",
+        startTime: Date.now(),
+        durationMs: MATCH_DURATION_MS,
+        players,
+        spyCharacterId: CHARACTER_SPAWNS[spyIndex].id, // never sent to the Detective
+        characters: CHARACTER_SPAWNS.map((c) => ({
+            id: c.id,
+            position: clonePos(c.position),
+            direction: c.direction
+        })),
+        documents: DOCUMENTS.map((d) => ({
+            id: d.id,
+            position: clonePos(d.position),
+            collected: false
+        })),
+        exit: { position: clonePos(EXIT.position) },
+        spy: { cheatEnabled: false, cheatUsedEver: false, blendRemainingMs: 0, blendCooldownMs: 0 },
+        detective: {
+            cheatEnabled: false,
+            cheatUsedEver: false,
+            scansRemaining: SCANS_PER_MATCH,
+            arrestsRemaining: ARRESTS_PER_MATCH
+        },
+        stats: {
+            documentsCollected: 0,
+            scansUsed: 0,
+            correctArrests: 0,
+            incorrectArrests: 0,
+            blendUses: 0
+        }
+    };
+}
+
+function remainingMs(match) {
+    return Math.max(0, match.durationMs - (Date.now() - match.startTime));
+}
+
+// Identical for both players. Must never contain the Spy's identity.
+function getPublicState(match) {
+    return {
+        matchId: match.id,
+        status: match.status,
+        serverTime: Date.now(),
+        remainingMs: remainingMs(match),
+        characters: match.characters.map((c) => ({
+            id: c.id,
+            position: clonePos(c.position),
+            direction: c.direction
+        })),
+        documents: match.documents.map((d) => ({
+            id: d.id,
+            position: clonePos(d.position),
+            collected: d.collected
+        })),
+        exit: {
+            position: clonePos(match.exit.position),
+            unlocked: match.documents.every((d) => d.collected)
+        }
+    };
+}
+
+function getPrivateState(match, role) {
+    if (role === "spy") {
+        return {
+            role: "spy",
+            controlledCharacterId: match.spyCharacterId,
+            blendRemainingMs: match.spy.blendRemainingMs,
+            blendCooldownMs: match.spy.blendCooldownMs,
+            cheatEnabled: match.spy.cheatEnabled
+        };
+    }
+    const state = {
+        role: "detective",
+        scansRemaining: match.detective.scansRemaining,
+        arrestsRemaining: match.detective.arrestsRemaining,
+        cheatEnabled: match.detective.cheatEnabled
+    };
+    // The Spy is revealed to the Detective only in cheat mode.
+    if (match.detective.cheatEnabled) {
+        state.revealedSpyCharacterId = match.spyCharacterId;
+    }
+    return state;
+}
+
+function getStartPayload(match, role) {
+    return {
+        matchId: match.id,
+        map: MAP.map((row) => row.slice()),
+        publicState: getPublicState(match),
+        privateState: getPrivateState(match, role)
+    };
+}
+
+// Payload for match:end (same for both players).
+function getEndPayload(match, winner, reason, leaderboardEligible) {
+    return {
+        winner,
+        reason,
+        durationMs: Date.now() - match.startTime,
+        statistics: { ...match.stats },
+        leaderboardEligible
+    };
+}
+
+module.exports = { createMatch, getPublicState, getPrivateState, getStartPayload, getEndPayload };
