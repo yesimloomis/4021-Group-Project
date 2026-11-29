@@ -56,6 +56,16 @@ function createBrain(now) {
     };
 }
 
+// Fresh brain for the Spy when Blend In starts, so the auto-walk begins with
+// a new destination and a normal NPC step delay instead of a stale pause.
+function resetBrain(match, charId, now) {
+    match.npcBrains[charId] = {
+        destination: null,
+        blockedSteps: 0,
+        nextStepAt: now + randInt(100, STEP_MIN_MS)
+    };
+}
+
 function pickDestination(char) {
     const pool = Math.random() < DOCUMENT_DESTINATION_CHANCE ? DOCUMENT_AREA_TILES : FLOOR_TILES;
     const candidates = pool.filter(
@@ -139,4 +149,4 @@ function updateNpcs(match, now) {
     }
 }
 
-module.exports = { DIRS, createBrain, updateNpcs };
+module.exports = { DIRS, createBrain, resetBrain, updateNpcs };
