@@ -101,6 +101,9 @@ function forfeit(io, socket) {
     const match = matches.get(socket.data.matchId);
     if (!match || match.status !== "playing") return;
 
+    // An arrest already decided the match; finish with that result.
+    if (game.resolvePendingEnd(io, match)) return;
+
     const leavingRole = socket.data.role;
     const winnerRole = leavingRole === "spy" ? "detective" : "spy";
     const leaver = match.players[leavingRole].username;

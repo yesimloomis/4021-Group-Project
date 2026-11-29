@@ -17,14 +17,17 @@ function clonePos(p) {
 // players: { spy: { socketId, username }, detective: { socketId, username } }
 function createMatch(matchId, players) {
     const spyIndex = Math.floor(Math.random() * CHARACTER_SPAWNS.length);
-    const recentVisits = {};
-    DOCUMENTS.forEach((d) => { recentVisits[d.id] = {}; });
+    const now = Date.now();
+    const positionHistory = {};
+    CHARACTER_SPAWNS.forEach((c) => {
+        positionHistory[c.id] = [{ x: c.position.x, y: c.position.y, t: now }];
+    });
 
     return {
         id: matchId,
         room: `match:${matchId}`,
         status: "playing",
-        startTime: Date.now(),
+        startTime: now,
         durationMs: MATCH_DURATION_MS,
         players,
         spyCharacterId: CHARACTER_SPAWNS[spyIndex].id, // never sent to the Detective
@@ -52,17 +55,22 @@ function createMatch(matchId, players) {
             scansRemaining: SCANS_PER_MATCH,
             arrestsRemaining: ARRESTS_PER_MATCH
         },
+        // Updated as things happen. The first five fields are the ones the
+        // results screen shows; the last two are extra detail (docs/protocol.md).
         stats: {
             documentsCollected: 0,
             scansUsed: 0,
             correctArrests: 0,
             incorrectArrests: 0,
-            blendUses: 0
+            blendUses: 0,
+            documentTimeline: [], // [{ documentId, atMs }] ms since match start
+            abilityUses: { blend: 0, scan: 0, arrest: 0, cheatToggle: 0 }
         },
-        recentVisits,   // docId -> { charId: last time within scan radius }
-        npcBrains: {},  // charId -> wandering state (npc.js)
-        timer: null,    // tick interval (game.js)
-        onEnd: null     // cleanup callback set by lobby.js
+        positionHistory, // charId -> [{ x, y, t }] recent positions (used by scans)
+        npcBrains: {},   // charId -> wandering state (npc.js)
+        timer: null,     // tick interval (game.js)
+        pendingEnd: null, // { winner, reason, timer } while an arrest result is shown
+        onEnd: null      // cleanup callback set by lobby.js
     };
 }
 
@@ -158,7 +166,11 @@ function getEndPayload(match, winner, reason, leaderboardEligible) {
         winner,
         reason,
         durationMs: Date.now() - match.startTime,
-        statistics: { ...match.stats },
+        statistics: {
+            ...match.stats,
+            documentTimeline: match.stats.documentTimeline.map((e) => ({ ...e })),
+            abilityUses: { ...match.stats.abilityUses }
+        },
         leaderboardEligible
     };
 }
