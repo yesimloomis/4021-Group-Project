@@ -3,6 +3,10 @@
 // It must stay identical: the walls are painted into
 // public/assets/background/mansion-study.webp and the renderer is fixed at 10x8.
 
+const fs = require("fs");
+const path = require("path");
+const vm = require("vm");
+
 const COLS = 10;
 const ROWS = 8;
 
@@ -39,4 +43,27 @@ const DOCUMENTS = [
 
 const EXIT = { position: { x: 9, y: 7 } };
 
-module.exports = { COLS, ROWS, MAP, CHARACTER_SPAWNS, DOCUMENTS, EXIT };
+function isFloor(x, y) {
+    return x >= 0 && x < COLS && y >= 0 && y < ROWS && MAP[y][x] === 0;
+}
+
+// Startup check that the grid above is still the one the frontend uses.
+// public/js/mock.js is plain browser code that only assigns window.MockBackend
+// when loaded, so it can be evaluated in a sandbox without changing public/.
+function verifyAgainstFrontend() {
+    try {
+        const source = fs.readFileSync(
+            path.join(__dirname, "..", "public", "js", "mock.js"), "utf8");
+        const sandbox = { window: {} };
+        vm.runInNewContext(source, sandbox, { timeout: 1000 });
+        const frontendMap = sandbox.window.MockBackend && sandbox.window.MockBackend.MAP;
+        if (JSON.stringify(frontendMap) !== JSON.stringify(MAP)) {
+            console.warn("[map] WARNING: server/map.js MAP differs from public/js/mock.js MAP.");
+        }
+    } catch (err) {
+        console.warn("[map] Could not verify the map against public/js/mock.js:", err.message);
+    }
+}
+verifyAgainstFrontend();
+
+module.exports = { COLS, ROWS, MAP, CHARACTER_SPAWNS, DOCUMENTS, EXIT, isFloor };
