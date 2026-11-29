@@ -3,3 +3,5 @@ node_modules/
 data/
 labs-reference.md
 COMP4021 Labs*.md
+CLAUDE.md
+docs/protocol.md
