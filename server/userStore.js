@@ -50,4 +50,17 @@ function getLeaderboard(limit = 10) {
         .slice(0, limit);
 }
 
-module.exports = { readUsers, writeUsers, hasUser, getLeaderboard };
+// Adds one ranked result to both players' records in data/users.json.
+function recordMatchResult(winnerName, loserName) {
+    const users = readUsers();
+    for (const [name, won] of [[winnerName, true], [loserName, false]]) {
+        if (!hasUser(users, name)) continue;
+        const user = users[name];
+        user.gamesPlayed = (user.gamesPlayed || 0) + 1;
+        if (won) user.wins = (user.wins || 0) + 1;
+        else user.losses = (user.losses || 0) + 1;
+    }
+    writeUsers(users);
+}
+
+module.exports = { readUsers, writeUsers, hasUser, getLeaderboard, recordMatchResult };

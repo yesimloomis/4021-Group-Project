@@ -21,6 +21,7 @@ const {
     getEndPayload
 } = require("./match");
 const { DIRS, resetBrain, updateNpcs } = require("./npc");
+const { recordMatchResult } = require("./userStore");
 
 const TICK_MS = 100;               // 10 Hz simulation
 const BROADCAST_EVERY_TICKS = 2;   // game:state to both players every 200 ms (Decision 4)
@@ -116,8 +117,21 @@ function endMatch(io, match, winner, reason, options = {}) {
     }
 
     const roles = options.roles || ROLES;
-    const eligible =
+    let eligible =
         options.leaderboardEligible !== undefined ? options.leaderboardEligible : isLeaderboardEligible(match);
+
+    // Update the leaderboard before match:end, because the results screen
+    // fetches GET /api/leaderboard as soon as it receives match:end.
+    if (eligible) {
+        const loser = winner === "spy" ? "detective" : "spy";
+        try {
+            recordMatchResult(match.players[winner].username, match.players[loser].username);
+        } catch (err) {
+            console.error("[game] could not save the match result:", err);
+            eligible = false; // do not tell players the leaderboard was updated
+        }
+    }
+    match.result = { winner, reason };
 
     if (options.sendFinalState !== false) sendState(io, match, roles);
     const payload = getEndPayload(match, winner, reason, eligible);
