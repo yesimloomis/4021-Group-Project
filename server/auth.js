@@ -1,7 +1,8 @@
 // Adapted from Lab 5 Game Room (register / signin / validate / signout with
-// express-session and argon2). Changed to match the frontend contract in
-// docs/protocol.md: /api/* paths, errors as 4xx + { message }, register also
-// signs the user in, and only { username, password } is sent.
+// express-session and argon2). Changed to match what public/js/app.js expects:
+// /api/* paths, errors as a 4xx status with { message } (the client shows
+// data.message when res.ok is false), register also signs the user in, and
+// only { username, password } is sent.
 
 const express = require("express");
 const argon2 = require("argon2");
