@@ -4,8 +4,9 @@
 // Lab 6 ended a round when every player had chosen; here a fixed-rate tick
 // loop runs per match until a win condition is met.
 //
-// Privacy: game:state carries { publicState, privateState } (docs/protocol.md),
-// so it is emitted per socket. publicState is identical for both players and
+// Privacy: the client expects one game:state event carrying both
+// { publicState, privateState } (public/js/app.js handleGameState), so it is
+// emitted per socket rather than broadcast to the room. publicState is identical for both players and
 // never names the Spy; the Spy's identity is only in the Spy's privateState
 // (and the Detective's, only while the Detective's cheat mode is on).
 

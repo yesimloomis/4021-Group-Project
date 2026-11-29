@@ -56,7 +56,8 @@ function createMatch(matchId, players) {
             arrestsRemaining: ARRESTS_PER_MATCH
         },
         // Updated as things happen. The first five fields are the ones the
-        // results screen shows; the last two are extra detail (docs/protocol.md).
+        // results screen shows (public/js/app.js handleMatchEnd); the last two
+        // are extra detail sent in match:end that the client ignores.
         stats: {
             documentsCollected: 0,
             scansUsed: 0,
