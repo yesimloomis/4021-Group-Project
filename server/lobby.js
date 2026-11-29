@@ -3,14 +3,26 @@
 // gameStarted); this replaces it with a matchmaking queue and one Socket.IO
 // room per match, stored in a Map of matchId -> match, so several two-player
 // matches can run at the same time. Sockets are tied to the Lab 5 session user.
+//
+// Rematch: the frontend has no rematch prompt; its "Play Again" button sends
+// match:join. After a match that ended normally, both players get a 30 s
+// rematch window. If both send match:join in that window they are paired with
+// each other again (roles swapped). A player who joins while the other has not
+// answered yet waits for them; when the window closes, or the other player
+// disconnects, they fall back to normal matchmaking.
 
 const crypto = require("crypto");
 const { createMatch, getStartPayload } = require("./match");
 const game = require("./game");
 
+const REMATCH_WINDOW_MS = 30000;
+const WAITING_MESSAGE = "Waiting for an opponent...";
+const REMATCH_WAITING_MESSAGE = "Waiting for your last opponent to play again...";
+
 const queue = [];             // [{ socket, username }] waiting players, oldest first
 const matches = new Map();    // matchId -> match state
 const userMatches = new Map(); // username -> matchId (one active match per user)
+const rematchOffers = new Map(); // username -> { opponent, lastRole, expiresAt, timer }
 
 function noop() {}
 
@@ -46,9 +58,60 @@ function currentUsername(socket) {
     });
 }
 
-function startMatch(io, a, b) {
+// ---------- Rematch offers ----------
+
+// The offer is valid only while it has not expired and both sides still point at each other.
+function activeOffer(username) {
+    const offer = rematchOffers.get(username);
+    if (!offer || offer.expiresAt <= Date.now()) return null;
+    const back = rematchOffers.get(offer.opponent);
+    if (!back || back.opponent !== username) return null;
+    return offer;
+}
+
+function clearRematch(username) {
+    const offer = rematchOffers.get(username);
+    if (!offer) return;
+    clearTimeout(offer.timer);
+    rematchOffers.delete(username);
+    const back = rematchOffers.get(offer.opponent);
+    if (back && back.opponent === username) rematchOffers.delete(offer.opponent);
+}
+
+// Called after a match ends. Forfeits get no rematch: the other player left.
+function offerRematch(io, match) {
+    if (!match.result || match.result.reason === "opponent_disconnected") return;
+    const spyName = match.players.spy.username;
+    const detName = match.players.detective.username;
+    clearRematch(spyName);
+    clearRematch(detName);
+
+    const expiresAt = Date.now() + REMATCH_WINDOW_MS;
+    const timer = setTimeout(() => endRematchWindow(io, spyName, detName), REMATCH_WINDOW_MS);
+    rematchOffers.set(spyName, { opponent: detName, lastRole: "spy", expiresAt, timer });
+    rematchOffers.set(detName, { opponent: spyName, lastRole: "detective", expiresAt, timer });
+}
+
+// The window closed (or one player left): anyone still waiting for the
+// rematch joins normal matchmaking.
+function endRematchWindow(io, ...usernames) {
+    usernames.forEach(clearRematch);
+    for (const entry of queue) {
+        if (usernames.includes(entry.username)) {
+            entry.socket.emit("match:waiting", { message: WAITING_MESSAGE });
+        }
+    }
+    tryPair(io);
+}
+
+// ---------- Matches ----------
+
+// roles: optional { spy, detective } queue entries; random when omitted.
+function startMatch(io, a, b, roles) {
     const matchId = crypto.randomUUID();
-    const [spy, detective] = Math.random() < 0.5 ? [a, b] : [b, a];
+    const [spy, detective] = roles
+        ? [roles.spy, roles.detective]
+        : Math.random() < 0.5 ? [a, b] : [b, a];
 
     const match = createMatch(matchId, {
         spy: { socketId: spy.socket.id, username: spy.username },
@@ -69,14 +132,42 @@ function startMatch(io, a, b) {
     logState(`match ${matchId} started (spy: ${spy.username}, detective: ${detective.username})`);
 }
 
+function takeFromQueue(entry) {
+    const index = queue.indexOf(entry);
+    if (index !== -1) queue.splice(index, 1);
+}
+
 function tryPair(io) {
     // Drop entries whose socket went away without a disconnect being processed yet.
     for (let i = queue.length - 1; i >= 0; i--) {
         if (!queue[i].socket.connected) queue.splice(i, 1);
     }
-    while (queue.length >= 2) {
-        const a = queue.shift();
-        const b = queue.shift();
+
+    // 1) Rematches: both players of a finished match are back in the queue.
+    for (const entry of queue.slice()) {
+        if (!queue.includes(entry)) continue; // already paired in this loop
+        const offer = activeOffer(entry.username);
+        if (!offer) continue;
+        const partner = queue.find((e) => e.username === offer.opponent);
+        if (!partner) continue;
+        takeFromQueue(entry);
+        takeFromQueue(partner);
+        clearRematch(entry.username);
+        // Swap roles so each player gets to try the other side.
+        const roles = offer.lastRole === "spy"
+            ? { spy: partner, detective: entry }
+            : { spy: entry, detective: partner };
+        startMatch(io, entry, partner, roles);
+    }
+
+    // 2) Everyone else, oldest first. Players still waiting for a rematch
+    //    answer are skipped until their window closes.
+    const free = queue.filter((e) => !activeOffer(e.username));
+    while (free.length >= 2) {
+        const a = free.shift();
+        const b = free.shift();
+        takeFromQueue(a);
+        takeFromQueue(b);
         startMatch(io, a, b);
     }
 }
@@ -93,6 +184,7 @@ function cleanupMatch(io, match) {
         }
     }
     matches.delete(match.id);
+    offerRematch(io, match);
 }
 
 // Called when a player disconnects or sends match:leave during a match.
@@ -169,10 +261,12 @@ function init(io, gameSession) {
             ack({ ok: true });
             logState(`${username} joined the queue`);
 
-            if (queue.length < 2) {
-                socket.emit("match:waiting", { message: "Waiting for an opponent..." });
-            }
             tryPair(io);
+            if (queue.some((e) => e.socket.id === socket.id)) {
+                socket.emit("match:waiting", {
+                    message: activeOffer(username) ? REMATCH_WAITING_MESSAGE : WAITING_MESSAGE
+                });
+            }
         });
 
         socket.on("match:leave", (payload, ack) => {
@@ -187,12 +281,17 @@ function init(io, gameSession) {
         });
 
         socket.on("disconnect", () => {
-            console.log(`[lobby] ${socket.data.username} disconnected (${socket.id})`);
+            const username = socket.data.username;
+            console.log(`[lobby] ${username} disconnected (${socket.id})`);
             if (removeFromQueue(socket)) {
-                logState(`${socket.data.username} removed from the queue`);
+                logState(`${username} removed from the queue`);
             } else if (socket.data.matchId) {
                 forfeit(io, socket);
             }
+            // A player who leaves the site cancels the rematch, so the other
+            // player stops waiting for them.
+            const offer = rematchOffers.get(username);
+            if (offer) endRematchWindow(io, username, offer.opponent);
         });
     });
 }

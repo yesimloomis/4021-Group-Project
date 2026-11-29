@@ -70,6 +70,7 @@ function createMatch(matchId, players) {
         npcBrains: {},   // charId -> wandering state (npc.js)
         timer: null,     // tick interval (game.js)
         pendingEnd: null, // { winner, reason, timer } while an arrest result is shown
+        result: null,     // { winner, reason } once the match has ended
         onEnd: null      // cleanup callback set by lobby.js
     };
 }
