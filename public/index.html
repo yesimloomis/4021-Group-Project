@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>THE DOUBLE AGENT</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- ==================== VIEW A: HOME ==================== -->
+    <section id="view-home" class="view active" aria-label="Home">
+      <header class="home-header">
+        <div class="brand">
+          <span class="brand-tag">CLASSIFIED // 2-PLAYER DEDUCTION</span>
+          <h1>THE DOUBLE AGENT</h1>
+          <p class="subtitle">
+            One player secretly controls a Spy blending in among seven NPCs.
+            The other is the Detective hunting them down in real time.
+          </p>
+        </div>
+        <div id="user-bar" class="user-bar hidden">
+          <span class="user-badge">AGENT: <strong id="home-username"></strong></span>
+          <button id="btn-logout" class="btn btn-ghost" type="button">Sign Out</button>
+        </div>
+      </header>
+
+      <div class="home-grid">
+        <!-- Left column: Auth / Play -->
+        <div class="card auth-card">
+          <div id="auth-panel">
+            <div class="tabs" role="tablist">
+              <button id="tab-login" class="tab active" type="button" role="tab" aria-selected="true">Sign In</button>
+              <button id="tab-register" class="tab" type="button" role="tab" aria-selected="false">Register</button>
+            </div>
+
+            <form id="auth-form" novalidate>
+              <div class="field">
+                <label for="auth-username">Agent Codename</label>
+                <input id="auth-username" name="username" type="text" autocomplete="username" placeholder="e.g. agent007" required minlength="3" maxlength="20" />
+              </div>
+              <div class="field">
+                <label for="auth-password">Passphrase</label>
+                <input id="auth-password" name="password" type="password" autocomplete="current-password" placeholder="At least 6 characters" required minlength="6" />
+              </div>
+              <div id="auth-error" class="inline-error hidden" role="alert"></div>
+              <button id="btn-auth-submit" class="btn btn-primary full-width" type="submit">Sign In</button>
+            </form>
+          </div>
+
+          <div id="play-panel" class="hidden">
+            <h2>Ready for Deployment</h2>
+            <p class="muted">
+              Enter matchmaking to be paired with another agent. Roles (Spy or Detective) are assigned randomly when the match begins.
+            </p>
+            <button id="btn-find-match" class="btn btn-primary btn-large full-width" type="button">Find Match</button>
+            <div id="home-status" class="inline-error hidden" role="alert"></div>
+          </div>
+
+          <div class="demo-links">
+            <span class="muted">Standalone Preview:</span>
+            <a href="?demo=spy" class="link-accent">Demo as Spy</a>
+            <span class="sep">·</span>
+            <a href="?demo=detective" class="link-accent">Demo as Detective</a>
+          </div>
+        </div>
+
+        <!-- Middle column: Rules & Controls -->
+        <div class="card rules-card">
+          <h2>Briefing &amp; Controls</h2>
+          <div class="role-brief">
+            <h3 class="accent-gold">The Spy</h3>
+            <p>Collect all <strong>3 confidential documents</strong> and escape through the exit before the 3-minute timer expires.</p>
+            <ul class="controls-list">
+              <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>Arrows</kbd> — Move tile by tile</li>
+              <li><kbd>E</kbd> — Collect adjacent document</li>
+              <li><kbd>B</kbd> — <strong>Blend In</strong> (3s NPC auto-move, 15s cooldown)</li>
+              <li><kbd>C</kbd> — Toggle Cheat Mode</li>
+            </ul>
+          </div>
+          <div class="role-brief">
+            <h3 class="accent-teal">The Detective</h3>
+            <p>Observe all <strong>8 characters</strong>, scan document zones, and arrest the Spy before they escape. Two wrong arrests lose.</p>
+            <ul class="controls-list">
+              <li><kbd>Click Character</kbd> — Select suspect (1–8)</li>
+              <li><kbd>Click Document</kbd> — Select scan zone</li>
+              <li><kbd>Scan</kbd> — Highlight recent visitors (2 uses)</li>
+              <li><kbd>Arrest</kbd> — Arrest selected suspect (2 attempts)</li>
+              <li><kbd>C</kbd> — Toggle Cheat Mode</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Right column: Leaderboard -->
+        <div class="card leaderboard-card">
+          <div class="card-header-row">
+            <h2>Top Agents</h2>
+            <button id="btn-refresh-lb" class="btn btn-ghost btn-sm" type="button">Refresh</button>
+          </div>
+          <div id="home-leaderboard-error" class="inline-error hidden"></div>
+          <table class="leaderboard-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Agent</th>
+                <th>W</th>
+                <th>L</th>
+                <th>GP</th>
+              </tr>
+            </thead>
+            <tbody id="home-leaderboard-body">
+              <tr><td colspan="5" class="muted center">Loading rankings...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW B: LOBBY ==================== -->
+    <section id="view-lobby" class="view" aria-label="Matchmaking Lobby">
+      <div class="lobby-box card">
+        <div class="radar-spinner" aria-hidden="true"></div>
+        <h2>Searching for another agent...</h2>
+        <p class="muted">Signed in as <strong id="lobby-username"></strong></p>
+        <p id="lobby-message" class="lobby-msg">Waiting in secure queue</p>
+        <button id="btn-cancel-match" class="btn btn-danger" type="button">Cancel Matchmaking</button>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW C: GAMEPLAY ==================== -->
+    <section id="view-game" class="view" aria-label="Gameplay">
+      <header class="game-header">
+        <div class="game-header-left">
+          <span class="game-title-sm">THE DOUBLE AGENT</span>
+          <span id="badge-demo" class="badge badge-gold hidden">DEMO MODE</span>
+          <span id="badge-cheat" class="badge badge-danger hidden">CHEAT MODE</span>
+        </div>
+        <div class="game-header-right">
+          <button id="btn-mute" class="btn btn-ghost btn-sm" type="button" aria-pressed="false">Sound: On</button>
+          <span id="connection-status" class="status-pill status-ok">Opponent Connected</span>
+        </div>
+      </header>
+
+      <div class="game-layout">
+        <!-- Center: Board -->
+        <div class="board-stage">
+          <div class="canvas-wrap">
+            <canvas id="game-canvas" width="560" height="448" aria-label="Game Board"></canvas>
+            <!-- Role Reveal Overlay -->
+            <div id="role-overlay" class="role-overlay hidden" role="dialog" aria-live="polite">
+              <div class="role-overlay-inner">
+                <span class="role-overlay-tag">ASSIGNED IDENTITY</span>
+                <h2 id="role-overlay-title">YOU ARE THE SPY</h2>
+                <p id="role-overlay-desc">Collect all 3 documents and reach the exit.</p>
+              </div>
+            </div>
+          </div>
+          <div id="game-toast" class="game-toast hidden" role="status" aria-live="polite"></div>
+        </div>
+
+        <!-- Right Sidebar: HUD -->
+        <aside class="hud-sidebar">
+          <div class="hud-card timer-card">
+            <span class="hud-label">TIME REMAINING</span>
+            <div id="hud-timer" class="hud-timer">03:00</div>
+          </div>
+
+          <div class="hud-card">
+            <span class="hud-label">YOUR ROLE</span>
+            <div id="hud-role" class="hud-value">—</div>
+            <p id="hud-objective" class="hud-objective">—</p>
+          </div>
+
+          <!-- Spy Controls Panel -->
+          <div id="hud-spy-panel" class="hud-card hidden">
+            <div class="hud-stat-row">
+              <span class="hud-label">DOCUMENTS</span>
+              <strong id="hud-docs-count" class="accent-gold">0 / 3</strong>
+            </div>
+            <div class="hud-stat-row">
+              <span class="hud-label">BLEND IN</span>
+              <strong id="hud-blend-status">Ready</strong>
+            </div>
+            <div class="hud-actions">
+              <button id="btn-spy-collect" class="btn btn-gold full-width" type="button">Collect Document (E)</button>
+              <button id="btn-spy-blend" class="btn btn-primary full-width" type="button">Blend In (B)</button>
+            </div>
+          </div>
+
+          <!-- Detective Controls Panel -->
+          <div id="hud-detective-panel" class="hud-card hidden">
+            <div class="hud-stat-row">
+              <span class="hud-label">SELECTED SUSPECT</span>
+              <strong id="hud-selected-char">None</strong>
+            </div>
+            <div class="hud-stat-row">
+              <span class="hud-label">SELECTED ZONE</span>
+              <strong id="hud-selected-doc">None</strong>
+            </div>
+            <div class="hud-stat-row">
+              <span class="hud-label">SCANS LEFT</span>
+              <strong id="hud-scans-left" class="accent-teal">2</strong>
+            </div>
+            <div class="hud-stat-row">
+              <span class="hud-label">ARRESTS LEFT</span>
+              <strong id="hud-arrests-left" class="accent-danger">2</strong>
+            </div>
+            <div class="doc-zone-picker" role="group" aria-label="Document scan zones">
+              <button class="btn btn-ghost btn-sm btn-zone" type="button" data-doc-id="doc_1">Document 1</button>
+              <button class="btn btn-ghost btn-sm btn-zone" type="button" data-doc-id="doc_2">Document 2</button>
+              <button class="btn btn-ghost btn-sm btn-zone" type="button" data-doc-id="doc_3">Document 3</button>
+            </div>
+            <div class="hud-actions">
+              <button id="btn-det-scan" class="btn btn-primary full-width" type="button" disabled>Scan Zone</button>
+              <button id="btn-det-arrest" class="btn btn-danger full-width" type="button" disabled>Arrest Suspect</button>
+            </div>
+          </div>
+
+          <!-- Cheat Toggle Button (Accessible alternative to C) -->
+          <div class="hud-card hud-cheat-card">
+            <button id="btn-cheat-toggle" class="btn btn-ghost full-width" type="button">Toggle Cheat Mode (C)</button>
+            <p id="hud-cheat-note" class="hud-hint">Cheat matches do not count toward rankings.</p>
+          </div>
+        </aside>
+      </div>
+
+      <footer class="game-footer">
+        <span id="control-hints"></span>
+      </footer>
+    </section>
+
+    <!-- ==================== VIEW D: RESULTS ==================== -->
+    <section id="view-results" class="view" aria-label="Match Results">
+      <div class="results-container">
+        <div class="card results-header-card">
+          <span id="results-banner-tag" class="brand-tag">MATCH CONCLUDED</span>
+          <h1 id="results-outcome">VICTORY</h1>
+          <p id="results-reason" class="subtitle"></p>
+          <p id="results-eligibility" class="muted"></p>
+        </div>
+
+        <div class="results-grid">
+          <div class="card">
+            <h2>Match Statistics</h2>
+            <dl class="stats-list">
+              <div><dt>Winning Role</dt><dd id="stat-winner">—</dd></div>
+              <div><dt>Match Duration</dt><dd id="stat-duration">—</dd></div>
+              <div><dt>Documents Collected</dt><dd id="stat-docs">—</dd></div>
+              <div><dt>Scans Used</dt><dd id="stat-scans">—</dd></div>
+              <div><dt>Correct Arrests</dt><dd id="stat-correct-arrests">—</dd></div>
+              <div><dt>Incorrect Arrests</dt><dd id="stat-incorrect-arrests">—</dd></div>
+              <div><dt>Blend In Activations</dt><dd id="stat-blends">—</dd></div>
+            </dl>
+            <div class="results-actions">
+              <button id="btn-play-again" class="btn btn-primary" type="button">Find Another Match</button>
+              <button id="btn-return-home" class="btn btn-ghost" type="button">Return Home</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>Overall Leaderboard</h2>
+            <table class="leaderboard-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Agent</th>
+                  <th>W</th>
+                  <th>L</th>
+                  <th>GP</th>
+                </tr>
+              </thead>
+              <tbody id="results-leaderboard-body">
+                <tr><td colspan="5" class="muted center">Loading rankings...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Load Socket.IO client only outside standalone demo mode to avoid 404 console errors -->
+  <script>
+    (function () {
+      var demo = new URLSearchParams(window.location.search).get("demo");
+      if (demo !== "spy" && demo !== "detective") {
+        document.write('<script src="/socket.io/socket.io.js"><\/script>');
+      }
+    })();
+  </script>
+  <script src="js/mock.js"></script>
+  <!-- Adapted Gem Rush Sprite/BoundingBox lab code; must load before renderer.js -->
+  <script src="js/course-sprite.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/socket.js"></script>
+  <script src="js/controls.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Double Agent — Project README</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: #14232B;
+      color: #E8DCBE;
+      line-height: 1.6;
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem 3rem;
+    }
+    h1, h2 {
+      font-family: Georgia, "Palatino Linotype", serif;
+      color: #D4A94B;
+      letter-spacing: 0.04em;
+    }
+    h1 { border-bottom: 1px solid rgba(212, 169, 75, 0.35); padding-bottom: 0.5rem; }
+    h2 { margin-top: 1.75rem; font-size: 1.15rem; text-transform: uppercase; }
+    code, pre {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      background: #0E181E;
+      border: 1px solid rgba(212, 169, 75, 0.25);
+      border-radius: 4px;
+    }
+    code { padding: 0.1rem 0.35rem; font-size: 0.9em; color: #77B9B3; }
+    pre { padding: 0.85rem 1rem; overflow-x: auto; color: #E8DCBE; }
+    ul { padding-left: 1.35rem; }
+    li { margin-bottom: 0.35rem; }
+    .card {
+      background: #1A2830;
+      border: 1px solid rgba(212, 169, 75, 0.35);
+      border-radius: 6px;
+      padding: 1rem 1.25rem;
+      margin-top: 1rem;
+    }
+  </style>
+</head>
+<body>
+  <h1>The Double Agent — README</h1>
+  <p>
+    <strong>The Double Agent</strong> is a two-player real-time stealth and deduction game
+    developed for COMP 4021 (Internet Computing). One player secretly controls a Spy among
+    seven NPCs inside a Victorian mansion study, while the Detective observes, scans document
+    zones, and attempts to arrest the Spy before time expires.
+  </p>
+
+  <h2>Running the Full Application</h2>
+  <div class="card">
+    <pre>npm install
+node server.js</pre>
+    <p>Then open two browser windows at <code>http://localhost:8000</code>, register/sign in, and click <strong>Find Match</strong>.</p>
+  </div>
+
+  <h2>Running Standalone Frontend Demo Mode</h2>
+  <p>To preview the frontend without the backend server, serve the <code>public/</code> directory with any static server:</p>
+  <pre>cd public
+python3 -m http.server 8000</pre>
+  <ul>
+    <li>Spy Demo: <code>http://localhost:8000/?demo=spy</code></li>
+    <li>Detective Demo: <code>http://localhost:8000/?demo=detective</code></li>
+    <li>Collision Grid Alignment Overlay: press <code>G</code> during gameplay or append <code>&amp;grid=1</code></li>
+  </ul>
+
+  <h2>Controls &amp; Cheat Mode</h2>
+  <ul>
+    <li><strong>Spy:</strong> <code>WASD</code> / Arrow keys to move, <code>E</code> to collect an adjacent document, <code>B</code> for Blend In (3s NPC auto-movement, 15s cooldown).</li>
+    <li><strong>Detective:</strong> Click a character (1&ndash;8) to select a suspect, click a document (or use the Document 1/2/3 buttons) to select a scan zone, then click <strong>Scan Zone</strong> or <strong>Arrest Suspect</strong>.</li>
+    <li><strong>Cheat Mode (both roles):</strong> Press <code>C</code> (or click the HUD button) to toggle role-specific advantages. Cheat-assisted matches are excluded from leaderboard rankings.</li>
+  </ul>
+
+  <h2>Course Laboratory Code Reuse</h2>
+  <p>
+    This project builds upon the COMP 4021 course laboratories and adapts their modules to fit
+    the game's server-authoritative two-player architecture:
+  </p>
+  <ul>
+    <li>
+      <strong>Gem Rush (Frontend — <code>public/js/course-sprite.js</code>, <code>public/js/renderer.js</code>):</strong>
+      Adapts <code>sprite.js</code> (sheet management, scaling, ground shadows, drawing, and time-based updates),
+      <code>bounding_box.js</code> (rendered sprite hit-testing for moving character selection), and collectible
+      animation patterns from <code>gem.js</code>. Movement and collision remain server-authoritative rather
+      than client-side.
+    </li>
+    <li>
+      <strong>Game Room &amp; Hand Game (Backend — integrated by Person A):</strong>
+      Authentication/session management and Socket.IO multiplayer room handling are adapted to the shared
+      <code>/api/*</code> HTTP routes and room-scoped Socket.IO events.
+    </li>
+  </ul>
+</body>
+</html>
