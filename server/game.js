@@ -6,9 +6,10 @@
 //
 // Privacy: the client expects one game:state event carrying both
 // { publicState, privateState } (public/js/app.js handleGameState), so it is
-// emitted per socket rather than broadcast to the room. publicState is identical for both players and
-// never names the Spy; the Spy's identity is only in the Spy's privateState
-// (and the Detective's, only while the Detective's cheat mode is on).
+// emitted per socket rather than broadcast to the room. publicState is
+// identical for both players and never names the Spy; the Spy's identity is
+// only in the Spy's privateState (and the Detective's, only while the
+// Detective's cheat mode is on).
 
 const {
     remainingMs,
