@@ -1,10 +1,10 @@
 // Adapted from Lab 6 Rock, Paper, Scissors! (server keeps hidden per-player
 // state; players only see what they are allowed to see). Lab 6 had one global
 // game; here each match is its own state object.
-// Step 2: initial state and the public / private views sent to clients.
-// The game loop and player actions are added in later steps.
+// Holds a match's state and builds the public / private views sent to clients.
+// The game loop and player actions live in game.js.
 
-const { MAP, CHARACTER_SPAWNS, DOCUMENTS, EXIT } = require("./map");
+const { MAP, CHARACTER_SPAWNS, DOCUMENTS, EXIT, isFloor } = require("./map");
 
 const MATCH_DURATION_MS = 180000;
 const SCANS_PER_MATCH = 2;
@@ -17,6 +17,9 @@ function clonePos(p) {
 // players: { spy: { socketId, username }, detective: { socketId, username } }
 function createMatch(matchId, players) {
     const spyIndex = Math.floor(Math.random() * CHARACTER_SPAWNS.length);
+    const recentVisits = {};
+    DOCUMENTS.forEach((d) => { recentVisits[d.id] = {}; });
+
     return {
         id: matchId,
         room: `match:${matchId}`,
@@ -36,7 +39,13 @@ function createMatch(matchId, players) {
             collected: false
         })),
         exit: { position: clonePos(EXIT.position) },
-        spy: { cheatEnabled: false, cheatUsedEver: false, blendRemainingMs: 0, blendCooldownMs: 0 },
+        spy: {
+            cheatEnabled: false,
+            cheatUsedEver: false,
+            blendRemainingMs: 0,
+            blendCooldownMs: 0,
+            lastMoveAt: 0
+        },
         detective: {
             cheatEnabled: false,
             cheatUsedEver: false,
@@ -49,12 +58,42 @@ function createMatch(matchId, players) {
             correctArrests: 0,
             incorrectArrests: 0,
             blendUses: 0
-        }
+        },
+        recentVisits,   // docId -> { charId: last time within scan radius }
+        npcBrains: {},  // charId -> wandering state (npc.js)
+        timer: null,    // tick interval (game.js)
+        onEnd: null     // cleanup callback set by lobby.js
     };
 }
 
 function remainingMs(match) {
     return Math.max(0, match.durationMs - (Date.now() - match.startTime));
+}
+
+function getCharacter(match, id) {
+    return match.characters.find((c) => c.id === id) || null;
+}
+
+function getSpyCharacter(match) {
+    return getCharacter(match, match.spyCharacterId);
+}
+
+function isExitUnlocked(match) {
+    return match.documents.every((d) => d.collected);
+}
+
+// In bounds, not a wall, and not occupied by another character.
+// Documents and the exit do not block movement.
+function isWalkable(match, x, y, ignoreCharId) {
+    if (!isFloor(x, y)) return false;
+    return !match.characters.some(
+        (c) => c.id !== ignoreCharId && c.position.x === x && c.position.y === y
+    );
+}
+
+// A match counts for the leaderboard only if neither player ever used cheat mode.
+function isLeaderboardEligible(match) {
+    return !match.spy.cheatUsedEver && !match.detective.cheatUsedEver;
 }
 
 // Identical for both players. Must never contain the Spy's identity.
@@ -76,7 +115,7 @@ function getPublicState(match) {
         })),
         exit: {
             position: clonePos(match.exit.position),
-            unlocked: match.documents.every((d) => d.collected)
+            unlocked: isExitUnlocked(match)
         }
     };
 }
@@ -124,4 +163,16 @@ function getEndPayload(match, winner, reason, leaderboardEligible) {
     };
 }
 
-module.exports = { createMatch, getPublicState, getPrivateState, getStartPayload, getEndPayload };
+module.exports = {
+    createMatch,
+    remainingMs,
+    getCharacter,
+    getSpyCharacter,
+    isExitUnlocked,
+    isWalkable,
+    isLeaderboardEligible,
+    getPublicState,
+    getPrivateState,
+    getStartPayload,
+    getEndPayload
+};

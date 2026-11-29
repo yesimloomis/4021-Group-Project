@@ -5,7 +5,8 @@
 // matches can run at the same time. Sockets are tied to the Lab 5 session user.
 
 const crypto = require("crypto");
-const { createMatch, getStartPayload, getEndPayload } = require("./match");
+const { createMatch, getStartPayload } = require("./match");
+const game = require("./game");
 
 const queue = [];             // [{ socket, username }] waiting players, oldest first
 const matches = new Map();    // matchId -> match state
@@ -63,6 +64,8 @@ function startMatch(io, a, b) {
         // Per-socket emit: the private state differs per role.
         entry.socket.emit("match:start", getStartPayload(match, role));
     }
+    match.onEnd = (m) => cleanupMatch(io, m);
+    game.start(io, match);
     logState(`match ${matchId} started (spy: ${spy.username}, detective: ${detective.username})`);
 }
 
@@ -100,17 +103,22 @@ function forfeit(io, socket) {
 
     const leavingRole = socket.data.role;
     const winnerRole = leavingRole === "spy" ? "detective" : "spy";
-    match.status = "ended";
+    const leaver = match.players[leavingRole].username;
 
     const remaining = io.sockets.sockets.get(match.players[winnerRole].socketId);
     if (remaining) {
         remaining.emit("match:opponentDisconnected", {
             message: "Your opponent disconnected."
         });
-        remaining.emit("match:end", getEndPayload(match, winnerRole, "opponent_disconnected", false));
     }
-    cleanupMatch(io, match);
-    logState(`match ${match.id} ended (${match.players[leavingRole].username} left)`);
+    // Only the remaining player gets match:end; endMatch stops the tick and
+    // calls match.onEnd (cleanupMatch).
+    game.endMatch(io, match, winnerRole, "opponent_disconnected", {
+        leaderboardEligible: false,
+        roles: [winnerRole],
+        sendFinalState: false
+    });
+    logState(`match ${match.id} ended (${leaver} left)`);
 }
 
 function init(io, gameSession) {
@@ -130,6 +138,7 @@ function init(io, gameSession) {
 
     io.on("connection", (socket) => {
         console.log(`[lobby] ${socket.data.username} connected (${socket.id})`);
+        game.registerHandlers(io, socket, (matchId) => matches.get(matchId));
 
         socket.on("match:join", async (payload, ack) => {
             if (typeof ack !== "function") ack = typeof payload === "function" ? payload : noop;
