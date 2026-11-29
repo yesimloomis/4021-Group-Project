@@ -1,2 +1,5 @@
 node_modules/
 .DS_Store
+data/
+labs-reference.md
+COMP4021 Labs*.md
