@@ -13,6 +13,7 @@
   --burgundy: #7A1F2E;
   --danger: #D67878;
   --radius: 6px;
+  --font-display: "Cinzel", Georgia, "Palatino Linotype", serif;
   --font-serif: Georgia, "Palatino Linotype", "Book Antiqua", Palatino, serif;
   --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -46,7 +47,7 @@ html, body {
 
 /* Typography */
 h1 {
-  font-family: var(--font-serif);
+  font-family: var(--font-display);
   font-size: 2.15rem;
   letter-spacing: 0.08em;
   font-weight: 700;
@@ -189,36 +190,117 @@ h3 {
 
 /* ==================== VIEW A: HOME ==================== */
 #view-home {
-  max-width: 1180px;
+  position: relative;
+  width: 100%;
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 50% 30%, rgba(20, 35, 43, 0.52) 0%, rgba(12, 20, 26, 0.88) 72%, rgba(10, 16, 22, 0.96) 100%),
+    url("assets/background/mansion-study.webp") center / cover no-repeat fixed;
+  padding: 1.25rem 1.5rem 2.5rem;
+}
+
+.home-shell {
+  max-width: 960px;
   width: 100%;
   margin: 0 auto;
-  padding: 1.75rem 1.5rem 3rem;
-  gap: 1.5rem;
-}
-
-.home-header {
   display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  flex-wrap: wrap;
-  gap: 1rem;
-  padding: 1.4rem 1.5rem;
-  border-radius: var(--radius);
-  border: 1px solid var(--brass-dim);
-  background:
-    linear-gradient(95deg, rgba(20, 35, 43, 0.92) 38%, rgba(20, 35, 43, 0.62) 100%),
-    url("assets/background/mansion-study.webp") center / cover no-repeat;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.4rem;
 }
 
-.user-bar { display: flex; align-items: center; gap: 0.75rem; }
-.user-badge { font-family: var(--font-mono); font-size: 0.84rem; color: var(--muted); }
+.home-topbar {
+  width: 100%;
+  min-height: 2rem;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+}
+
+.user-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  background: rgba(20, 35, 43, 0.82);
+  border: 1px solid var(--brass-dim);
+  border-radius: 999px;
+  padding: 0.3rem 0.5rem 0.3rem 0.85rem;
+}
+.user-badge { font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted); }
 .user-badge strong { color: var(--brass); }
 
-.home-grid {
+.home-hero {
+  text-align: center;
+  max-width: 660px;
+  padding: 0.25rem 0.5rem 0.25rem;
+}
+
+.game-display-title {
+  font-family: var(--font-display);
+  font-size: clamp(2.2rem, 5vw, 3.35rem);
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: var(--brass);
+  text-shadow: 0 4px 18px rgba(0, 0, 0, 0.72);
+  line-height: 1.15;
+  margin-bottom: 0.6rem;
+}
+
+.home-hero .subtitle {
+  margin: 0 auto;
+  color: var(--ivory);
+  opacity: 0.88;
+  font-size: 0.96rem;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.75);
+}
+
+.hero-play-card {
+  width: 100%;
+  max-width: 460px;
+  background: rgba(20, 35, 43, 0.9);
+  border: 1px solid var(--brass);
+  padding: 1.6rem 1.75rem;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.58);
+}
+
+.play-heading {
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: 1.55rem;
+  letter-spacing: 0.1em;
+  margin-bottom: 0.45rem;
+}
+
+.play-desc {
+  text-align: center;
+  margin-bottom: 1.1rem;
+  font-size: 0.86rem;
+}
+
+.btn-hero {
+  padding: 0.95rem 1.5rem;
+  font-size: 1.1rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.home-secondary-grid {
+  width: 100%;
   display: grid;
-  grid-template-columns: 1fr 1.15fr 0.95fr;
-  gap: 1.25rem;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 1.1rem;
   align-items: start;
+  margin-top: 0.35rem;
+}
+
+.compact-card {
+  background: rgba(26, 40, 48, 0.86);
+  padding: 1rem 1.15rem;
+}
+
+.compact-card h2 {
+  font-size: 0.95rem;
+  margin-bottom: 0.6rem;
 }
 
 .tabs {
@@ -257,12 +339,13 @@ h3 {
 .field input:focus { outline: none; border-color: var(--brass); }
 
 .demo-links {
-  margin-top: 1.15rem;
-  padding-top: 0.9rem;
+  margin-top: 1rem;
+  padding-top: 0.8rem;
   border-top: 1px solid var(--brass-dim);
-  font-size: 0.84rem;
+  font-size: 0.82rem;
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: 0.45rem;
   align-items: center;
 }
@@ -272,29 +355,30 @@ h3 {
 .sep { color: var(--brass-dim); }
 
 .role-brief {
-  padding-bottom: 0.85rem;
-  margin-bottom: 0.85rem;
+  padding-bottom: 0.65rem;
+  margin-bottom: 0.65rem;
   border-bottom: 1px solid var(--brass-dim);
 }
 .role-brief:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
-.role-brief p { font-size: 0.86rem; color: var(--muted); margin-bottom: 0.5rem; }
+.role-brief h3 { font-size: 0.86rem; margin-bottom: 0.25rem; }
+.role-brief p { font-size: 0.8rem; color: var(--muted); margin-bottom: 0.4rem; }
 
 .controls-list {
   list-style: none;
-  font-size: 0.83rem;
+  font-size: 0.78rem;
   display: flex;
   flex-direction: column;
-  gap: 0.3rem;
+  gap: 0.22rem;
 }
 
 kbd {
   display: inline-block;
   font-family: var(--font-mono);
-  font-size: 0.74rem;
+  font-size: 0.7rem;
   background: var(--bg-deep);
   border: 1px solid var(--brass-dim);
   border-radius: 4px;
-  padding: 0.08rem 0.35rem;
+  padding: 0.06rem 0.3rem;
   color: var(--ivory);
   margin-right: 0.15rem;
 }
@@ -303,20 +387,20 @@ kbd {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 0.75rem;
+  margin-bottom: 0.6rem;
 }
 .card-header-row h2 { margin-bottom: 0; }
 
-.leaderboard-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+.leaderboard-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
 .leaderboard-table th,
 .leaderboard-table td {
   text-align: left;
-  padding: 0.46rem 0.4rem;
+  padding: 0.38rem 0.35rem;
   border-bottom: 1px solid rgba(212, 169, 75, 0.2);
 }
 .leaderboard-table th {
   font-family: var(--font-mono);
-  font-size: 0.74rem;
+  font-size: 0.7rem;
   color: var(--muted);
   text-transform: uppercase;
 }
@@ -379,7 +463,7 @@ kbd {
 }
 
 .game-title-sm {
-  font-family: var(--font-serif);
+  font-family: var(--font-display);
   font-weight: 700;
   letter-spacing: 0.1em;
   font-size: 1.15rem;
@@ -588,7 +672,7 @@ kbd {
 .results-actions { display: flex; gap: 0.75rem; flex-wrap: wrap; }
 
 @media (max-width: 960px) {
-  .home-grid,
+  .home-secondary-grid,
   .game-layout,
   .results-grid {
     grid-template-columns: 1fr;

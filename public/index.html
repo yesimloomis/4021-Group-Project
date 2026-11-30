@@ -4,30 +4,33 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>THE DOUBLE AGENT</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <div id="app">
     <!-- ==================== VIEW A: HOME ==================== -->
     <section id="view-home" class="view active" aria-label="Home">
-      <header class="home-header">
-        <div class="brand">
-          <span class="brand-tag">CLASSIFIED // 2-PLAYER DEDUCTION</span>
-          <h1>THE DOUBLE AGENT</h1>
+      <div class="home-shell">
+        <div class="home-topbar">
+          <div id="user-bar" class="user-bar hidden">
+            <span class="user-badge">AGENT: <strong id="home-username"></strong></span>
+            <button id="btn-logout" class="btn btn-ghost btn-sm" type="button">Sign Out</button>
+          </div>
+        </div>
+
+        <header class="home-hero">
+          <h1 class="game-display-title">THE DOUBLE AGENT</h1>
           <p class="subtitle">
             One player secretly controls a Spy blending in among seven NPCs.
             The other is the Detective hunting them down in real time.
           </p>
-        </div>
-        <div id="user-bar" class="user-bar hidden">
-          <span class="user-badge">AGENT: <strong id="home-username"></strong></span>
-          <button id="btn-logout" class="btn btn-ghost" type="button">Sign Out</button>
-        </div>
-      </header>
+        </header>
 
-      <div class="home-grid">
-        <!-- Left column: Auth / Play -->
-        <div class="card auth-card">
+        <!-- Primary Center Focal Point: Play / Sign In -->
+        <div class="card hero-play-card">
           <div id="auth-panel">
             <div class="tabs" role="tablist">
               <button id="tab-login" class="tab active" type="button" role="tab" aria-selected="true">Sign In</button>
@@ -44,74 +47,75 @@
                 <input id="auth-password" name="password" type="password" autocomplete="current-password" placeholder="At least 6 characters" required minlength="6" />
               </div>
               <div id="auth-error" class="inline-error hidden" role="alert"></div>
-              <button id="btn-auth-submit" class="btn btn-primary full-width" type="submit">Sign In</button>
+              <button id="btn-auth-submit" class="btn btn-primary btn-hero full-width" type="submit">Sign In</button>
             </form>
           </div>
 
           <div id="play-panel" class="hidden">
-            <h2>Ready for Deployment</h2>
-            <p class="muted">
-              Enter matchmaking to be paired with another agent. Roles (Spy or Detective) are assigned randomly when the match begins.
+            <h2 class="play-heading">Play</h2>
+            <p class="muted play-desc">
+              Enter matchmaking to be paired with another player. Roles (Spy or Detective) are assigned randomly when the match begins.
             </p>
-            <button id="btn-find-match" class="btn btn-primary btn-large full-width" type="button">Find Match</button>
+            <button id="btn-find-match" class="btn btn-gold btn-hero full-width" type="button">Find Match</button>
             <div id="home-status" class="inline-error hidden" role="alert"></div>
           </div>
 
           <div class="demo-links">
             <span class="muted">Standalone Preview:</span>
             <a href="?demo=spy" class="link-accent">Demo as Spy</a>
-            <span class="sep">·</span>
+            <span class="sep">&middot;</span>
             <a href="?demo=detective" class="link-accent">Demo as Detective</a>
           </div>
         </div>
 
-        <!-- Middle column: Rules & Controls -->
-        <div class="card rules-card">
-          <h2>Briefing &amp; Controls</h2>
-          <div class="role-brief">
-            <h3 class="accent-gold">The Spy</h3>
-            <p>Collect all <strong>3 confidential documents</strong> and escape through the exit before the 3-minute timer expires.</p>
-            <ul class="controls-list">
-              <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>Arrows</kbd> — Move tile by tile</li>
-              <li><kbd>E</kbd> — Collect adjacent document</li>
-              <li><kbd>B</kbd> — <strong>Blend In</strong> (3s NPC auto-move, 15s cooldown)</li>
-              <li><kbd>C</kbd> — Toggle Cheat Mode</li>
-            </ul>
+        <!-- Secondary Compact Info Row: Rules & Leaderboard -->
+        <div class="home-secondary-grid">
+          <div class="card compact-card rules-card">
+            <h2>Briefing &amp; Controls</h2>
+            <div class="role-brief">
+              <h3 class="accent-gold">The Spy</h3>
+              <p>Collect all <strong>3 confidential documents</strong> and escape through the exit before the 3-minute timer expires.</p>
+              <ul class="controls-list">
+                <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>Arrows</kbd> — Move tile by tile</li>
+                <li><kbd>E</kbd> — Collect adjacent document</li>
+                <li><kbd>B</kbd> — <strong>Blend In</strong> (3s NPC auto-move, 15s cooldown)</li>
+                <li><kbd>C</kbd> — Toggle Cheat Mode</li>
+              </ul>
+            </div>
+            <div class="role-brief">
+              <h3 class="accent-teal">The Detective</h3>
+              <p>Observe all <strong>8 characters</strong>, scan document zones, and arrest the Spy before they escape. Two wrong arrests lose.</p>
+              <ul class="controls-list">
+                <li><kbd>Click Character</kbd> — Select suspect (1&ndash;8)</li>
+                <li><kbd>Click Document</kbd> — Select scan zone</li>
+                <li><kbd>Scan</kbd> — Highlight recent visitors (2 uses)</li>
+                <li><kbd>Arrest</kbd> — Arrest selected suspect (2 attempts)</li>
+                <li><kbd>C</kbd> — Toggle Cheat Mode</li>
+              </ul>
+            </div>
           </div>
-          <div class="role-brief">
-            <h3 class="accent-teal">The Detective</h3>
-            <p>Observe all <strong>8 characters</strong>, scan document zones, and arrest the Spy before they escape. Two wrong arrests lose.</p>
-            <ul class="controls-list">
-              <li><kbd>Click Character</kbd> — Select suspect (1–8)</li>
-              <li><kbd>Click Document</kbd> — Select scan zone</li>
-              <li><kbd>Scan</kbd> — Highlight recent visitors (2 uses)</li>
-              <li><kbd>Arrest</kbd> — Arrest selected suspect (2 attempts)</li>
-              <li><kbd>C</kbd> — Toggle Cheat Mode</li>
-            </ul>
-          </div>
-        </div>
 
-        <!-- Right column: Leaderboard -->
-        <div class="card leaderboard-card">
-          <div class="card-header-row">
-            <h2>Top Agents</h2>
-            <button id="btn-refresh-lb" class="btn btn-ghost btn-sm" type="button">Refresh</button>
+          <div class="card compact-card leaderboard-card">
+            <div class="card-header-row">
+              <h2>Top Agents</h2>
+              <button id="btn-refresh-lb" class="btn btn-ghost btn-sm" type="button">Refresh</button>
+            </div>
+            <div id="home-leaderboard-error" class="inline-error hidden"></div>
+            <table class="leaderboard-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Agent</th>
+                  <th>W</th>
+                  <th>L</th>
+                  <th>GP</th>
+                </tr>
+              </thead>
+              <tbody id="home-leaderboard-body">
+                <tr><td colspan="5" class="muted center">Loading rankings...</td></tr>
+              </tbody>
+            </table>
           </div>
-          <div id="home-leaderboard-error" class="inline-error hidden"></div>
-          <table class="leaderboard-table">
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>Agent</th>
-                <th>W</th>
-                <th>L</th>
-                <th>GP</th>
-              </tr>
-            </thead>
-            <tbody id="home-leaderboard-body">
-              <tr><td colspan="5" class="muted center">Loading rankings...</td></tr>
-            </tbody>
-          </table>
         </div>
       </div>
     </section>
